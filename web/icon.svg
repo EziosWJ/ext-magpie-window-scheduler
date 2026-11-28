@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-labelledby="icon-title icon-desc">
+  <title id="icon-title">Codex 5-Hour Window</title>
+  <desc id="icon-desc">A five-hour clock face with a spark motif.</desc>
+  <defs>
+    <linearGradient id="tile" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#6575F5"/>
+      <stop offset="1" stop-color="#6535D8"/>
+    </linearGradient>
+    <linearGradient id="arc" x1="24" y1="18" x2="40" y2="48" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#9FE8FF"/>
+    </linearGradient>
+  </defs>
+  <rect x="3" y="3" width="58" height="58" rx="15" fill="url(#tile)"/>
+  <circle cx="29" cy="35" r="15" fill="#2B1B73" fill-opacity=".22" stroke="#DCE3FF" stroke-opacity=".55" stroke-width="2"/>
+  <path d="M29 20A15 15 0 0 1 36.5 48" stroke="url(#arc)" stroke-width="3.2" stroke-linecap="round"/>
+  <circle cx="44" cy="35" r="1.2" fill="#DCE3FF" fill-opacity=".7"/>
+  <circle cx="29" cy="50" r="1.2" fill="#DCE3FF" fill-opacity=".7"/>
+  <circle cx="14" cy="35" r="1.2" fill="#DCE3FF" fill-opacity=".7"/>
+  <path d="M29 35V24.5M29 35L32.8 41.5" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>
+  <circle cx="29" cy="35" r="2.2" fill="#FFFFFF"/>
+  <path d="M49 10.5l1.7 4.8 4.8 1.7-4.8 1.7L49 23.5l-1.7-4.8L42.5 17l4.8-1.7L49 10.5Z" fill="#FFFFFF"/>
+  <path d="M13.5 46.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2Z" fill="#9FE8FF" fill-opacity=".9"/>
+</svg>

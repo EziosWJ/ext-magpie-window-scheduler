@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Codex 5 小时窗口</title>
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <main>
+    <header class="page-header" id="app-heading">
+      <p class="app-title">Codex 5 小时窗口</p>
+    </header>
+
+    <div class="workspace">
+      <nav class="workspace-nav" aria-label="插件导航">
+        <div class="nav-list">
+          <a href="#tasks" data-route="tasks" aria-current="page">
+            <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            <span>定时任务</span>
+            <span class="nav-count" id="nav-task-count" aria-hidden="true" hidden></span>
+          </a>
+          <a href="#accounts" data-route="accounts">
+            <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            <span>账号</span>
+            <span class="nav-count" id="nav-account-count" aria-hidden="true" hidden></span>
+          </a>
+          <a href="#runs" data-route="runs">
+            <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
+            <span>运行记录</span>
+          </a>
+        </div>
+        <p class="nav-timezone caption" data-timezone hidden></p>
+      </nav>
+
+      <div class="workspace-content">
+        <section id="view-tasks" class="view" aria-labelledby="tasks-title">
+          <div class="section-head">
+            <div class="section-heading">
+              <h1 id="tasks-title">定时任务</h1>
+              <p class="muted">触发时先检查窗口，空闲才发送一条 <span class="model">GPT-6 Luna / low</span> 对话。</p>
+            </div>
+            <button type="button" class="primary" id="add">
+              <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+              <span class="btn-label">新建任务</span>
+            </button>
+          </div>
+          <p id="tasks-message" class="empty" role="status">正在读取任务…</p>
+          <ul id="task-list" class="tasks" hidden></ul>
+        </section>
+
+        <section id="view-accounts" class="view" aria-labelledby="accounts-title" hidden>
+          <div class="section-head">
+            <div class="section-heading">
+              <h1 id="accounts-title">账号</h1>
+              <p class="muted">Magpie 网关账号与 5 小时 / 7 天额度窗口</p>
+            </div>
+          </div>
+          <div class="gateway-card" id="gateway-card" data-state="checking">
+            <span class="status-dot" aria-hidden="true"></span>
+            <div class="gateway-body">
+              <p id="gateway-status" class="gateway-status" role="status">正在读取 Magpie 网关配置…</p>
+              <p id="gateway-checked" class="caption muted" hidden></p>
+            </div>
+            <button type="button" id="check">
+              <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+              <span class="btn-label">检查连接</span>
+            </button>
+          </div>
+          <ul id="account-list" class="accounts" hidden></ul>
+        </section>
+
+        <section id="view-runs" class="view" aria-labelledby="runs-title" hidden>
+          <div class="section-head">
+            <div class="section-heading">
+              <h1 id="runs-title">运行记录</h1>
+              <p class="muted">最近 100 次触发</p>
+            </div>
+            <button type="button" id="refresh">
+              <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+              <span class="btn-label">刷新记录</span>
+            </button>
+          </div>
+          <p id="runs-error" class="empty error" role="status" hidden></p>
+          <p id="runs-message" class="empty">正在读取运行记录…</p>
+          <div id="runs-wrap" class="scroll" role="region" aria-label="运行记录表格" tabindex="0" hidden>
+            <table>
+              <thead><tr><th scope="col">触发时间</th><th scope="col">任务 / 账号</th><th scope="col">执行结果</th><th scope="col" class="num">Token 用量</th><th scope="col">窗口时间</th></tr></thead>
+              <tbody id="run-rows"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+    <p class="app-status caption" data-timezone hidden></p>
+  </main>
+
+  <dialog id="task-dialog" aria-labelledby="task-title">
+    <form id="task-form">
+      <div class="dialog-body">
+        <h2 id="task-title">新建任务</h2>
+        <label>任务名称 <input name="name" maxlength="80" required autofocus></label>
+        <label>Codex 账号 <select name="pin" required></select></label>
+        <label>宿主时间 <input name="clock" type="time" required></label>
+        <fieldset>
+          <legend>重复日期</legend>
+          <div class="weekdays" id="weekdays"></div>
+        </fieldset>
+        <label class="enable"><input name="enabled" type="checkbox"> 启用任务</label>
+        <p id="form-error" role="alert" class="error"></p>
+        <a id="open-accounts" href="#accounts" hidden>前往账号页检查连接</a>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" id="cancel-task">取消</button>
+        <button type="submit" class="primary">保存任务</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="delete-dialog" aria-labelledby="delete-title">
+    <form id="delete-form">
+      <div class="dialog-body">
+        <h2 id="delete-title">删除任务</h2>
+        <p id="delete-description"></p>
+        <p id="delete-error" role="alert" class="error"></p>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" id="cancel-delete" autofocus>取消</button>
+        <button type="submit" class="danger">删除任务</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

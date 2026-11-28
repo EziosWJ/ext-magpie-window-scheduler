@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "id": "de.jianwang.magpie-window-scheduler",
+  "name": "Codex 5-Hour Window",
+  "version": "0.1.0",
+  "minHostVersion": "0.1.0",
+  "hostApi": {
+    "min": 1,
+    "max": 1
+  },
+  "description": "Schedule weekly Codex account window checks and warmups through a local Magpie gateway.",
+  "author": {
+    "name": "Jian Wang",
+    "url": "https://jianwang.de"
+  },
+  "license": "MIT",
+  "repository": "https://github.com/EziosWJ/ext-magpie-window-scheduler",
+  "icon": "web/icon.svg",
+  "categories": ["utility", "ops"],
+  "keywords": ["codex", "magpie", "scheduler", "quota", "window"],
+  "requirements": {
+    "os": ["linux"],
+    "commands": ["curl"]
+  },
+  "entry": {
+    "web": "web/index.html",
+    "lua": "lua/init.lua"
+  },
+  "config": {
+    "magpieUrl": {
+      "type": "string",
+      "default": "http://127.0.0.1:3425",
+      "label": "Magpie Gateway URL",
+      "description": "Base URL of the local Magpie gateway; plain HTTP is allowed only for loopback hosts."
+    },
+    "magpieKey": {
+      "type": "string",
+      "secret": true,
+      "label": "Magpie API Key",
+      "description": "Bearer token used to authenticate with the Magpie gateway. Stored as a secret."
+    }
+  },
+  "locales": {
+    "zh-CN": {
+      "name": "Codex 5 小时窗口",
+      "description": "通过本机 Magpie 网关，按周为 Codex 账号安排 5 小时窗口检查与预热。",
+      "config": {
+        "magpieUrl": {
+          "label": "Magpie 网关地址",
+          "description": "本机 Magpie 网关的基础地址；仅回环地址允许使用明文 HTTP。"
+        },
+        "magpieKey": {
+          "label": "Magpie API 密钥",
+          "description": "访问 Magpie 网关的 Bearer 令牌，以密文保存。"
+        }
+      }
+    }
+  }
+}

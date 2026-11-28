@@ -1,0 +1,925 @@
+/* Codex 5-Hour Window — GoDesk-aligned desktop UI.
+   Light and dark token values mirror the GoDesk theme. The page follows the
+   host theme (data-theme) when embedded and prefers-color-scheme standalone. */
+
+:root,
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --react-web-desktop-canvas: #F2F1F3;
+  --react-web-desktop-surface: #FFFFFF;
+  --react-web-desktop-subtle: #F7F6F8;
+  --react-web-desktop-raised: #FFFFFF;
+  --react-web-desktop-panel: #F6F4FB;
+  --react-web-desktop-shell: #F2F1F3;
+  --react-web-desktop-fg: #242326;
+  --react-web-desktop-muted: #5D5963;
+  --react-web-desktop-divider: #DDDADF;
+  --react-web-desktop-border: #807A85;
+  --react-web-desktop-window-border: #BEB7CC;
+  --react-web-desktop-hover: #E9E7EB;
+  --react-web-desktop-pressed: #DEDCE1;
+  --react-web-desktop-selected: #EEE9FA;
+  --react-web-desktop-accent: #6246B5;
+  --react-web-desktop-accent-hover: #543A9F;
+  --react-web-desktop-accent-pressed: #483285;
+  --react-web-desktop-on-accent: #FFFFFF;
+  --react-web-desktop-focus: #6246B5;
+  --react-web-desktop-success: #186344;
+  --react-web-desktop-warning: #784800;
+  --react-web-desktop-danger: #A3293D;
+  --react-web-desktop-on-danger: #FFFFFF;
+  --react-web-desktop-info: #285984;
+  --react-web-desktop-disabled: #77727C;
+  --react-web-desktop-scrim: rgb(24 24 27 / 42%);
+  --react-web-desktop-shadow-overlay: 0 6px 18px rgb(24 24 27 / 16%);
+  --react-web-desktop-shadow-window: 0 2px 5px rgb(39 27 65 / 7%), 0 10px 28px rgb(39 27 65 / 13%);
+  --react-web-desktop-font-ui: "Figtree Variable", "Noto Sans SC Variable", "Microsoft YaHei UI", "PingFang SC", "Segoe UI", sans-serif;
+  --react-web-desktop-font-mono-fallback: "Cascadia Code", "Consolas", "SFMono-Regular", monospace;
+  --react-web-desktop-font-mono: "JetBrains Mono Variable", var(--react-web-desktop-font-mono-fallback);
+  --react-web-desktop-toolbar: 44px;
+  --react-web-desktop-control-compact: 32px;
+  --react-web-desktop-control: 36px;
+  --react-web-desktop-control-touch: 44px;
+  --react-web-desktop-row-compact: 32px;
+  --react-web-desktop-row: 40px;
+  --react-web-desktop-radius-control: 0.375rem;
+  --react-web-desktop-radius-overlay: 0.5rem;
+  --react-web-desktop-duration-feedback: 120ms;
+  --react-web-desktop-duration-overlay: 180ms;
+}
+
+/* Dark on system preference, except when the document explicitly opts into light. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+
+    --react-web-desktop-canvas: #18181B;
+    --react-web-desktop-surface: #202023;
+    --react-web-desktop-subtle: #262629;
+    --react-web-desktop-raised: #2B2A2E;
+    --react-web-desktop-panel: #282631;
+    --react-web-desktop-shell: #18181B;
+    --react-web-desktop-fg: #F3F2F5;
+    --react-web-desktop-muted: #BDB8C3;
+    --react-web-desktop-divider: #3D3A41;
+    --react-web-desktop-border: #827D8A;
+    --react-web-desktop-window-border: #595268;
+    --react-web-desktop-hover: #343238;
+    --react-web-desktop-pressed: #403D45;
+    --react-web-desktop-selected: #383048;
+    --react-web-desktop-accent: #BBA7FA;
+    --react-web-desktop-accent-hover: #CDBEFF;
+    --react-web-desktop-accent-pressed: #AA92EF;
+    --react-web-desktop-on-accent: #211A30;
+    --react-web-desktop-focus: #BBA7FA;
+    --react-web-desktop-success: #88D6AF;
+    --react-web-desktop-warning: #F6CC86;
+    --react-web-desktop-danger: #FF9BAA;
+    --react-web-desktop-on-danger: #18181B;
+    --react-web-desktop-info: #9FC5EA;
+    --react-web-desktop-disabled: #8C8693;
+    --react-web-desktop-scrim: rgb(0 0 0 / 56%);
+    --react-web-desktop-shadow-overlay: 0 6px 18px rgb(0 0 0 / 45%);
+    --react-web-desktop-shadow-window: 0 2px 6px rgb(0 0 0 / 22%), 0 10px 28px rgb(0 0 0 / 34%);
+  }
+}
+
+/* Explicit dark overrides a light system preference. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --react-web-desktop-canvas: #18181B;
+  --react-web-desktop-surface: #202023;
+  --react-web-desktop-subtle: #262629;
+  --react-web-desktop-raised: #2B2A2E;
+  --react-web-desktop-panel: #282631;
+  --react-web-desktop-shell: #18181B;
+  --react-web-desktop-fg: #F3F2F5;
+  --react-web-desktop-muted: #BDB8C3;
+  --react-web-desktop-divider: #3D3A41;
+  --react-web-desktop-border: #827D8A;
+  --react-web-desktop-window-border: #595268;
+  --react-web-desktop-hover: #343238;
+  --react-web-desktop-pressed: #403D45;
+  --react-web-desktop-selected: #383048;
+  --react-web-desktop-accent: #BBA7FA;
+  --react-web-desktop-accent-hover: #CDBEFF;
+  --react-web-desktop-accent-pressed: #AA92EF;
+  --react-web-desktop-on-accent: #211A30;
+  --react-web-desktop-focus: #BBA7FA;
+  --react-web-desktop-success: #88D6AF;
+  --react-web-desktop-warning: #F6CC86;
+  --react-web-desktop-danger: #FF9BAA;
+  --react-web-desktop-on-danger: #18181B;
+  --react-web-desktop-info: #9FC5EA;
+  --react-web-desktop-disabled: #8C8693;
+  --react-web-desktop-scrim: rgb(0 0 0 / 56%);
+  --react-web-desktop-shadow-overlay: 0 6px 18px rgb(0 0 0 / 45%);
+  --react-web-desktop-shadow-window: 0 2px 6px rgb(0 0 0 / 22%), 0 10px 28px rgb(0 0 0 / 34%);
+}
+
+/* Explicit light stays light even when the system prefers dark. */
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html, body { height: 100%; }
+
+body {
+  margin: 0;
+  overflow: hidden;
+  background: var(--react-web-desktop-surface);
+  color: var(--react-web-desktop-fg);
+  font: 0.875rem/1.25rem var(--react-web-desktop-font-ui);
+  overflow-wrap: anywhere;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, p, ul, figure { margin: 0; }
+small, .caption { font-size: 0.75rem; line-height: 1rem; }
+h1, dialog h2 {
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+  font-weight: 600;
+}
+strong { font-weight: 600; }
+.muted { color: var(--react-web-desktop-muted); }
+.success { color: var(--react-web-desktop-success); }
+.warning { color: var(--react-web-desktop-warning); }
+.error { color: var(--react-web-desktop-danger); }
+.time { font-variant-numeric: tabular-nums; }
+.mono { font-family: var(--react-web-desktop-font-mono); }
+.icon { flex: none; display: inline-block; vertical-align: -0.125em; }
+
+/* ---------- App shell: edge-to-edge desktop layout ---------- */
+
+main {
+  container: workspace / inline-size;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--react-web-desktop-surface);
+}
+
+.page-header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  min-height: var(--react-web-desktop-toolbar);
+  padding: 0 16px;
+  border-bottom: 1px solid var(--react-web-desktop-divider);
+  background: var(--react-web-desktop-panel);
+}
+.app-title { font-size: 1rem; line-height: 1.5rem; font-weight: 600; }
+
+.workspace {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+}
+
+.workspace-content {
+  min-width: 0;
+  min-height: 0;
+  padding: 12px;
+  overflow-y: auto;
+  background: var(--react-web-desktop-surface);
+}
+
+.workspace-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--react-web-desktop-divider);
+  background: var(--react-web-desktop-panel);
+}
+
+.nav-list { display: flex; flex-wrap: wrap; gap: 2px; min-width: 0; }
+
+.workspace-nav a {
+  display: inline-flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 0;
+  min-height: var(--react-web-desktop-control);
+  padding: 0 10px;
+  border-radius: var(--react-web-desktop-radius-control);
+  color: var(--react-web-desktop-muted);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color var(--react-web-desktop-duration-feedback) ease-out,
+    color var(--react-web-desktop-duration-feedback) ease-out;
+}
+
+.workspace-nav a:hover { background: var(--react-web-desktop-hover); color: var(--react-web-desktop-fg); }
+.workspace-nav a:active { background: var(--react-web-desktop-pressed); }
+.workspace-nav a[aria-current] {
+  background: var(--react-web-desktop-selected);
+  color: var(--react-web-desktop-accent);
+  font-weight: 600;
+}
+
+.nav-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.25rem;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--react-web-desktop-subtle);
+  color: var(--react-web-desktop-muted);
+  font-size: 0.6875rem;
+  line-height: 1.125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.workspace-nav a[aria-current] .nav-count {
+  background: color-mix(in srgb, var(--react-web-desktop-accent) 14%, transparent);
+  color: var(--react-web-desktop-accent);
+}
+
+.nav-timezone {
+  margin: 0;
+  padding: 0 4px;
+  color: var(--react-web-desktop-muted);
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+/* Narrow screen: the shared timezone sits in a bottom status bar instead. */
+.app-status {
+  display: none;
+  flex: none;
+  margin: 0;
+  padding: 6px 12px;
+  border-top: 1px solid var(--react-web-desktop-divider);
+  background: var(--react-web-desktop-panel);
+  color: var(--react-web-desktop-muted);
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+@container workspace (width < 37.5rem) {
+  .nav-timezone { display: none; }
+  .app-status { display: block; }
+}
+
+/* Narrow view: top bar; hide counts only when the tabs get too tight. */
+@container workspace (width < 26rem) {
+  .nav-count { display: none; }
+}
+
+/* ---------- Section headers ---------- */
+
+.view { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+
+.section-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.section-heading { display: grid; gap: 4px; min-width: 0; }
+.section-heading p { color: var(--react-web-desktop-muted); }
+.section-head > button { flex: none; }
+
+.model {
+  display: inline-block;
+  padding: 1px 6px;
+  border: 1px solid var(--react-web-desktop-divider);
+  border-radius: 4px;
+  background: var(--react-web-desktop-subtle);
+  color: var(--react-web-desktop-fg);
+  font-family: var(--react-web-desktop-font-mono);
+  font-size: 0.75rem;
+  line-height: 1.25rem;
+  vertical-align: baseline;
+}
+
+/* ---------- Buttons, inputs, fields ---------- */
+
+button,
+input,
+select {
+  min-height: var(--react-web-desktop-control);
+  padding: 0 0.75rem;
+  border-radius: var(--react-web-desktop-radius-control);
+  font: inherit;
+  color: inherit;
+  background: var(--react-web-desktop-surface);
+  transition:
+    background-color var(--react-web-desktop-duration-feedback) ease-out,
+    border-color var(--react-web-desktop-duration-feedback) ease-out,
+    color var(--react-web-desktop-duration-feedback) ease-out;
+}
+
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid var(--react-web-desktop-divider);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+button:not(:disabled):hover { background: var(--react-web-desktop-hover); }
+button:not(:disabled):active { background: var(--react-web-desktop-pressed); }
+
+input,
+select {
+  border: 1px solid var(--react-web-desktop-border);
+  min-width: 0;
+  max-width: 100%;
+}
+
+button:disabled,
+input:disabled,
+select:disabled {
+  border-color: var(--react-web-desktop-divider);
+  background: var(--react-web-desktop-subtle);
+  color: var(--react-web-desktop-disabled);
+  cursor: not-allowed;
+}
+button[aria-busy="true"] { cursor: progress; }
+
+:focus-visible {
+  outline: 2px solid var(--react-web-desktop-focus);
+  outline-offset: 2px;
+}
+
+button.primary {
+  border-color: transparent;
+  background: var(--react-web-desktop-accent);
+  color: var(--react-web-desktop-on-accent);
+}
+button.primary:not(:disabled):hover { background: var(--react-web-desktop-accent-hover); }
+button.primary:not(:disabled):active { background: var(--react-web-desktop-accent-pressed); }
+
+/* Dialog confirmation only: solid danger, never underline or inverted. */
+button.danger {
+  border-color: var(--react-web-desktop-danger);
+  background: var(--react-web-desktop-danger);
+  color: var(--react-web-desktop-on-danger);
+}
+button.danger:not(:disabled):hover { border-color: var(--react-web-desktop-on-danger); }
+button.danger:not(:disabled):active { border-color: var(--react-web-desktop-on-danger); }
+
+button.primary:disabled,
+button.danger:disabled {
+  border-color: var(--react-web-desktop-divider);
+  background: var(--react-web-desktop-subtle);
+  color: var(--react-web-desktop-disabled);
+}
+
+/* ---------- Status pills ---------- */
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.pill-success { background: color-mix(in srgb, var(--react-web-desktop-success) 14%, transparent); color: var(--react-web-desktop-success); }
+.pill-warning { background: color-mix(in srgb, var(--react-web-desktop-warning) 14%, transparent); color: var(--react-web-desktop-warning); }
+.pill-danger { background: color-mix(in srgb, var(--react-web-desktop-danger) 14%, transparent); color: var(--react-web-desktop-danger); }
+.pill-info { background: color-mix(in srgb, var(--react-web-desktop-info) 14%, transparent); color: var(--react-web-desktop-info); }
+.pill-neutral { background: var(--react-web-desktop-subtle); color: var(--react-web-desktop-muted); }
+
+.spinner {
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border: 1.5px solid color-mix(in srgb, currentColor 30%, transparent);
+  border-top-color: currentColor;
+  border-radius: 50%;
+  animation: spin 700ms linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ---------- Empty / message blocks ---------- */
+
+.empty {
+  padding: 14px 16px;
+  border: 1px solid var(--react-web-desktop-divider);
+  border-radius: var(--react-web-desktop-radius-overlay);
+  background: var(--react-web-desktop-subtle);
+  color: var(--react-web-desktop-muted);
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+}
+.empty.error {
+  border-color: color-mix(in srgb, var(--react-web-desktop-danger) 40%, var(--react-web-desktop-divider));
+  background: color-mix(in srgb, var(--react-web-desktop-danger) 6%, var(--react-web-desktop-surface));
+  color: var(--react-web-desktop-danger);
+}
+
+/* ---------- Scheduled tasks ---------- */
+
+.tasks {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.task {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--react-web-desktop-divider);
+  border-radius: 8px;
+  background: var(--react-web-desktop-raised);
+}
+
+.task-time { display: grid; align-content: start; gap: 2px; min-width: 0; }
+.task-time .time {
+  font-size: 1.5rem;
+  line-height: 2rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.task[data-enabled="false"] .task-time .time { color: var(--react-web-desktop-muted); }
+
+.task-main { display: grid; gap: 2px; min-width: 0; }
+.task-title { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.task-title strong { overflow-wrap: anywhere; }
+
+.task-actions {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 6px;
+}
+.task-actions button {
+  min-height: var(--react-web-desktop-control-compact);
+  padding: 0 10px;
+  border: 1px solid var(--react-web-desktop-divider);
+  background: transparent;
+  font-size: 0.8125rem;
+}
+.task-actions button.soft {
+  border-color: color-mix(in srgb, var(--react-web-desktop-accent) 26%, transparent);
+  background: var(--react-web-desktop-selected);
+  color: var(--react-web-desktop-accent);
+}
+.task-actions button.soft:not(:disabled):hover {
+  border-color: color-mix(in srgb, var(--react-web-desktop-accent) 40%, transparent);
+  background: color-mix(in srgb, var(--react-web-desktop-accent) 16%, var(--react-web-desktop-surface));
+  color: var(--react-web-desktop-accent);
+}
+.task-actions button.danger-text { color: var(--react-web-desktop-danger); }
+.task-actions button.danger-text:not(:disabled):hover {
+  border-color: color-mix(in srgb, var(--react-web-desktop-danger) 32%, var(--react-web-desktop-divider));
+  background: color-mix(in srgb, var(--react-web-desktop-danger) 10%, transparent);
+  color: var(--react-web-desktop-danger);
+}
+.task-actions button:disabled {
+  border-color: var(--react-web-desktop-divider);
+  background: transparent;
+  color: var(--react-web-desktop-disabled);
+}
+
+/* ---------- Gateway summary and accounts ---------- */
+
+.gateway-card {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--react-web-desktop-divider);
+  border-radius: 8px;
+  background: var(--react-web-desktop-subtle);
+  transition:
+    border-color var(--react-web-desktop-duration-feedback) ease-out,
+    background-color var(--react-web-desktop-duration-feedback) ease-out;
+}
+.gateway-card > button {
+  flex: none;
+  align-self: center;
+  margin-inline-start: auto;
+  min-height: var(--react-web-desktop-control-compact);
+  padding-inline: 10px;
+  font-size: 0.8125rem;
+}
+.gateway-card[data-state="error"] {
+  border-color: color-mix(in srgb, var(--react-web-desktop-danger) 45%, var(--react-web-desktop-divider));
+  background: color-mix(in srgb, var(--react-web-desktop-danger) 6%, var(--react-web-desktop-surface));
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: var(--react-web-desktop-muted);
+}
+.gateway-card[data-state="ready"] .status-dot {
+  background: var(--react-web-desktop-success);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--react-web-desktop-success) 16%, transparent);
+}
+.gateway-card[data-state="checking"] .status-dot { background: var(--react-web-desktop-info); }
+.gateway-card[data-state="error"] .status-dot { background: var(--react-web-desktop-danger); }
+
+.gateway-body { display: grid; flex: 1 1 12rem; gap: 3px; min-width: 0; }
+.gateway-status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+  font-weight: 500;
+}
+.gateway-card[data-state="ready"] .gateway-state { color: var(--react-web-desktop-success); font-weight: 600; }
+.gateway-card[data-state="error"] .gateway-status { color: var(--react-web-desktop-danger); }
+.gateway-url {
+  padding: 1px 6px;
+  border: 1px solid var(--react-web-desktop-divider);
+  border-radius: 4px;
+  background: var(--react-web-desktop-surface);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+  overflow-wrap: anywhere;
+}
+
+.accounts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.account {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--react-web-desktop-divider);
+  border-radius: 8px;
+  background: var(--react-web-desktop-raised);
+}
+.account-name { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; }
+
+.account-windows {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.account-window {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: var(--react-web-desktop-subtle);
+}
+.window-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  min-width: 0;
+}
+.window-label {
+  color: var(--react-web-desktop-muted);
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 500;
+}
+.window-percent {
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.account-window small { overflow-wrap: anywhere; }
+
+.meter {
+  height: 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--react-web-desktop-accent) 12%, var(--react-web-desktop-surface));
+  overflow: hidden;
+}
+.meter > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--react-web-desktop-accent);
+  transition: width var(--react-web-desktop-duration-overlay) ease-out;
+}
+.meter[data-level="warning"] > span { background: var(--react-web-desktop-warning); }
+.meter[data-level="danger"] > span { background: var(--react-web-desktop-danger); }
+
+/* ---------- Run history table ---------- */
+
+.scroll {
+  max-width: 100%;
+  overflow: auto;
+  border: 1px solid var(--react-web-desktop-divider);
+  border-radius: 8px;
+  background: var(--react-web-desktop-surface);
+}
+
+table {
+  width: 100%;
+  min-width: 47rem;
+  border-collapse: separate;
+  border-spacing: 0;
+  text-align: start;
+  font-variant-numeric: tabular-nums;
+}
+th, td { padding: 10px 12px; vertical-align: top; text-align: start; }
+thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  border-bottom: 1px solid var(--react-web-desktop-divider);
+  background: var(--react-web-desktop-subtle);
+  color: var(--react-web-desktop-muted);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+tbody td {
+  height: var(--react-web-desktop-row);
+  border-top: 1px solid var(--react-web-desktop-divider);
+}
+tbody tr:first-child td { border-top: 0; }
+tbody tr { transition: background-color var(--react-web-desktop-duration-feedback) ease-out; }
+tbody tr:hover { background: var(--react-web-desktop-hover); }
+
+td:first-child { white-space: nowrap; }
+td small { display: block; margin-top: 2px; overflow-wrap: anywhere; }
+th.num, .run-tokens { text-align: end; font-variant-numeric: tabular-nums; }
+
+.http-code {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 0 5px;
+  border: 1px solid var(--react-web-desktop-divider);
+  border-radius: 4px;
+  background: var(--react-web-desktop-subtle);
+  color: var(--react-web-desktop-muted);
+  font-family: var(--react-web-desktop-font-mono);
+  font-size: 0.6875rem;
+  line-height: 1.125rem;
+}
+
+/* ---------- Dialogs and weekday picker ---------- */
+
+dialog {
+  width: min(27.5rem, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--react-web-desktop-border);
+  border-radius: var(--react-web-desktop-radius-overlay);
+  background: var(--react-web-desktop-raised);
+  color: var(--react-web-desktop-fg);
+  box-shadow: var(--react-web-desktop-shadow-overlay);
+}
+dialog[open] { display: flex; flex-direction: column; }
+dialog::backdrop { background: var(--react-web-desktop-scrim); }
+
+dialog form {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: 100%;
+  margin: 0;
+}
+
+.dialog-body {
+  display: grid;
+  flex: 1 1 auto;
+  gap: 0.75rem;
+  min-height: 0;
+  padding: 16px;
+  overflow: auto;
+}
+.dialog-body h2 { margin: 0; }
+
+.dialog-actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--react-web-desktop-divider);
+}
+.dialog-actions button {
+  min-height: var(--react-web-desktop-control);
+  border-color: var(--react-web-desktop-border);
+}
+.dialog-actions button.primary { border-color: transparent; }
+.dialog-actions button.danger { border-color: var(--react-web-desktop-danger); }
+.dialog-actions button.primary:disabled,
+.dialog-actions button.danger:disabled {
+  border-color: var(--react-web-desktop-divider);
+}
+
+dialog label:not(.enable, .weekday) { display: grid; gap: 0.25rem; }
+dialog label:not(.enable, .weekday) > input,
+dialog label:not(.enable, .weekday) > select { width: 100%; }
+dialog .error:empty { display: none; }
+
+fieldset { min-width: 0; padding: 0; border: 0; margin: 0; }
+legend { padding: 0; margin-bottom: 0.375rem; color: var(--react-web-desktop-muted); font-size: 0.75rem; line-height: 1rem; }
+
+.weekdays { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+.weekday {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  min-height: 2.25rem;
+  border: 1px solid var(--react-web-desktop-border);
+  border-radius: var(--react-web-desktop-radius-control);
+  background: var(--react-web-desktop-surface);
+  cursor: pointer;
+  transition:
+    background-color var(--react-web-desktop-duration-feedback) ease-out,
+    border-color var(--react-web-desktop-duration-feedback) ease-out,
+    color var(--react-web-desktop-duration-feedback) ease-out;
+}
+.weekday:hover { background: var(--react-web-desktop-hover); }
+.weekday input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.weekday:has(input:checked) {
+  border-color: var(--react-web-desktop-accent);
+  background: var(--react-web-desktop-selected);
+  color: var(--react-web-desktop-accent);
+  font-weight: 600;
+}
+.weekday:has(input:focus-visible) { outline: 2px solid var(--react-web-desktop-focus); outline-offset: 2px; }
+
+.enable {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: var(--react-web-desktop-control);
+  cursor: pointer;
+}
+.enable input {
+  width: 1rem;
+  height: 1rem;
+  min-height: auto;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--react-web-desktop-accent);
+}
+
+#open-accounts {
+  align-self: start;
+  color: var(--react-web-desktop-accent);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+#open-accounts:hover { text-decoration: underline; text-underline-offset: 2px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open] { animation: dialog-in var(--react-web-desktop-duration-overlay) ease-out; }
+}
+@keyframes dialog-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.99); }
+}
+
+/* ---------- Desktop split layout (GoDesk 600px container breakpoint) ---------- */
+
+@container workspace (width >= 37.5rem) {
+  .workspace {
+    grid-template-columns: 200px minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .workspace-nav {
+    gap: 4px;
+    min-height: 0;
+    padding: 12px;
+    overflow-y: auto;
+    border-bottom: 0;
+    border-inline-end: 1px solid var(--react-web-desktop-divider);
+  }
+
+  .nav-list {
+    flex: none;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: 2px;
+  }
+
+  .workspace-nav a {
+    flex: none;
+    justify-content: flex-start;
+    gap: 9px;
+    padding-inline: 10px;
+  }
+
+  .workspace-nav a .nav-count { margin-inline-start: auto; }
+
+  .nav-timezone {
+    margin-top: auto;
+    padding-top: 10px;
+    border-top: 1px solid var(--react-web-desktop-divider);
+  }
+
+  .workspace-content { padding: 16px 20px; }
+}
+
+@container workspace (width >= 56rem) {
+  .task {
+    grid-template-columns: 7.5rem minmax(0, 1fr) auto;
+    align-items: center;
+  }
+  .task-actions { grid-column: auto; justify-content: flex-end; }
+}
+
+/* ---------- Touch targets ---------- */
+
+@media (any-pointer: coarse) {
+  button, input, select, .weekday, .enable, .workspace-nav a {
+    min-height: var(--react-web-desktop-control-touch);
+  }
+  button, .weekday, .workspace-nav a { min-width: var(--react-web-desktop-control-touch); }
+  .task-actions button,
+  .dialog-actions button,
+  .gateway-card > button { min-height: var(--react-web-desktop-control-touch); }
+}
+
+/* ---------- Reduced motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ---------- Forced colors ---------- */
+
+@media (forced-colors: active) {
+  :focus-visible { outline-color: Highlight; }
+
+  .workspace-nav a[aria-current] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  .weekday:has(input:checked),
+  .task,
+  .account,
+  .account-window,
+  .gateway-card,
+  .scroll,
+  .pill,
+  .http-code {
+    border: 1px solid CanvasText;
+  }
+
+  .weekday:has(input:checked) { border-color: Highlight; }
+}
