@@ -4,7 +4,7 @@
   <p><strong>Weekly Codex window schedules, verified end to end.</strong></p>
   <p>An Extension Host plugin that inspects Codex 5-hour quota windows through a local Magpie gateway and sends one pinned warmup when a window is idle.</p>
   <p>
-    <a href="https://github.com/EziosWJ/ext-magpie-window-scheduler/releases/tag/v0.1.0"><img src="https://img.shields.io/badge/version-v0.1.0-blue" alt="Version v0.1.0"></a>
+    <a href="https://github.com/EziosWJ/ext-magpie-window-scheduler/releases/tag/v0.1"><img src="https://img.shields.io/badge/version-v0.1-blue" alt="Version v0.1"></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT License"></a>
     <a href="https://github.com/EziosWJ/Extension-Host"><img src="https://img.shields.io/badge/Extension_Host-%3E%3D0.1.0-5A6CF3" alt="Extension Host &gt;= 0.1.0"></a>
     <a href="https://github.com/EziosWJ/ext-magpie-window-scheduler/releases"><img src="https://img.shields.io/badge/platform-Linux-FCC624?logo=linux&amp;logoColor=black" alt="Linux"></a>

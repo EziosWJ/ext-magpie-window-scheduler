@@ -4,7 +4,7 @@
   <p><strong>为 Codex 额度窗口安排每周计划，并验证预热结果。</strong></p>
   <p>一款 Extension Host 插件：通过本机 Magpie 网关检查 Codex 账号的 5 小时额度窗口，在窗口空闲时发送一次固定预热请求。</p>
   <p>
-    <a href="https://github.com/EziosWJ/ext-magpie-window-scheduler/releases/tag/v0.1.0"><img src="https://img.shields.io/badge/version-v0.1.0-blue" alt="版本 v0.1.0"></a>
+    <a href="https://github.com/EziosWJ/ext-magpie-window-scheduler/releases/tag/v0.1"><img src="https://img.shields.io/badge/version-v0.1-blue" alt="版本 v0.1"></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT 许可证"></a>
     <a href="https://github.com/EziosWJ/Extension-Host"><img src="https://img.shields.io/badge/Extension_Host-%3E%3D0.1.0-5A6CF3" alt="Extension Host 版本 &gt;= 0.1.0"></a>
     <a href="https://github.com/EziosWJ/ext-magpie-window-scheduler/releases"><img src="https://img.shields.io/badge/platform-Linux-FCC624?logo=linux&amp;logoColor=black" alt="Linux"></a>
