@@ -8,7 +8,7 @@
     "min": 1,
     "max": 1
   },
-  "description": "Schedule weekly Codex account window checks and warmups through a local Magpie gateway.",
+  "description": "Schedule weekly and one-time Codex account window checks and warmups through a local Magpie gateway.",
   "author": {
     "name": "Jian Wang",
     "url": "https://jianwang.de"
@@ -43,7 +43,7 @@
   "locales": {
     "zh-CN": {
       "name": "Codex 5 小时窗口",
-      "description": "通过本机 Magpie 网关，按周为 Codex 账号安排 5 小时窗口检查与预热。",
+      "description": "通过本机 Magpie 网关，为 Codex 账号安排每周或一次性的 5 小时窗口检查与预热。",
       "config": {
         "magpieUrl": {
           "label": "Magpie 网关地址",

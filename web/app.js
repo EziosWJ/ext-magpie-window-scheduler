@@ -59,6 +59,7 @@ let overview = {};
 let editing;
 let deleting;
 let overviewVersion = 0;
+let overviewRefreshing = false;
 
 function node(tag, text, className) {
   const el = document.createElement(tag);
@@ -237,47 +238,84 @@ function taskPayload(task, enabled) {
   return { name: task.name, pin: task.pin, clock: task.clock, days: task.days.split(",").map(Number), enabled };
 }
 
+async function updateTask(task, payload, button, label, focusTarget) {
+  const finish = startBusy(button, label);
+  try {
+    await api(`tasks?id=${task.id}`, "POST", payload);
+    await refreshOverview();
+    focusTarget()?.focus();
+  } catch (error) {
+    const message = byId("tasks-message");
+    message.hidden = false;
+    message.className = "empty error";
+    message.textContent = error.message;
+  } finally {
+    finish();
+  }
+}
+
+function renderTask(task) {
+  const once = task.type === "once";
+  const row = node("li", null, "task");
+  row.dataset.task = task.id;
+  row.dataset.enabled = String(task.enabled);
+  const time = node("div", null, "task-time");
+  time.append(node("p", task.clock, "time"),
+    node("small", once ? task.planned_local.slice(0, 10) : scheduleDays(task), "muted"));
+  const detail = node("div", null, "task-main");
+  const title = node("p", null, "task-title");
+  title.append(node("strong", task.name));
+  detail.append(title, node("p", task.account_label, "muted"));
+  const actions = node("div", null, "task-actions");
+
+  if (once) {
+    const taskStates = { waiting: "待执行", missed: "已错过", cancelled: "已取消" };
+    title.append(task.last_state ? statusOf(task.last_state)
+      : node("span", taskStates[task.status], `pill pill-${task.status === "waiting" ? "info" : "neutral"}`));
+    detail.append(node("small", "仅一次", "muted"));
+    if (task.status === "waiting") {
+      actions.append(action("改期", () => openEditor(task)),
+        action("取消任务", (button) => updateTask(task, { type: "once", action: "cancel" },
+          button, "取消中…", () => byId("ended-summary")), "danger-text"));
+    }
+  } else {
+    title.append(node("span", task.enabled ? "已启用" : "已停用",
+      task.enabled ? "pill pill-success" : "pill pill-neutral"));
+    detail.append(node("small",
+      task.enabled ? (task.next_local ? `下次 ${task.next_local}` : "计划暂不可用") : "暂停调度", "muted time"));
+    actions.append(action("编辑", () => openEditor(task)),
+      action(task.enabled ? "停用" : "启用", (button) => updateTask(task, taskPayload(task, !task.enabled),
+        button, task.enabled ? "停用中…" : "启用中…",
+        () => document.querySelector(`[data-task="${task.id}"] .task-actions button:nth-child(2)`))),
+      action("立即执行", (button) => runTaskNow(task.id, button), "soft"));
+  }
+  if (!once || !task.enabled) actions.append(action("删除", () => openDelete(task), "danger-text"));
+  row.append(time, detail, actions);
+  return row;
+}
+
 function showTasks(tasks) {
   const list = byId("task-list");
+  const ended = byId("ended-tasks");
+  const endedList = byId("ended-task-list");
+  const activeRows = [];
+  const endedRows = [];
+  for (const task of tasks) {
+    const rows = task.type === "once" && !task.enabled ? endedRows : activeRows;
+    rows.push(renderTask(task));
+  }
+  list.hidden = !activeRows.length;
+  list.replaceChildren(...activeRows);
+  ended.hidden = !endedRows.length;
+  if (ended.hidden) ended.open = false;
+  byId("ended-summary").textContent = `已结束（${endedRows.length}）`;
+  endedList.replaceChildren(...endedRows);
+
   const message = byId("tasks-message");
-  list.hidden = !tasks.length;
   message.hidden = !!tasks.length;
   message.className = "empty";
   message.textContent = tasks.length ? "" : "暂无定时任务。检查连接后，选择账号和触发时间。";
   setNavCount("nav-task-count", tasks.length);
-
-  list.replaceChildren(...tasks.map((task) => {
-    const row = node("li", null, "task");
-    row.dataset.enabled = String(task.enabled);
-    const time = node("div", null, "task-time");
-    time.append(node("p", task.clock, "time"), node("small", scheduleDays(task), "muted"));
-    const detail = node("div", null, "task-main");
-    const title = node("p", null, "task-title");
-    title.append(
-      node("strong", task.name),
-      node("span", task.enabled ? "已启用" : "已停用", task.enabled ? "pill pill-success" : "pill pill-neutral"),
-    );
-    detail.append(title, node("p", task.account_label, "muted"), node("small",
-      task.enabled ? (task.next_local ? `下次 ${task.next_local}` : "计划暂不可用") : "暂停调度", "muted time"));
-    const actions = node("div", null, "task-actions");
-    actions.append(action("编辑", () => openEditor(task)), action(task.enabled ? "停用" : "启用", async (button) => {
-      const finish = startBusy(button, task.enabled ? "停用中…" : "启用中…");
-      try {
-        await api(`tasks?id=${task.id}`, "POST", taskPayload(task, !task.enabled));
-        await refreshOverview();
-        list.querySelector(`[data-task="${task.id}"] .task-actions button:nth-child(2)`)?.focus();
-      } catch (error) {
-        message.hidden = false;
-        message.className = "empty error";
-        message.textContent = error.message;
-      } finally {
-        finish();
-      }
-    }), action("立即执行", (button) => runTaskNow(task.id, button), "soft"), action("删除", () => openDelete(task), "danger-text"));
-    row.dataset.task = task.id;
-    row.append(time, detail, actions);
-    return row;
-  }));
 }
 
 function renderRun(entry) {
@@ -352,22 +390,27 @@ async function runTaskNow(taskId, button) {
   }
 }
 
-async function refreshOverview() {
+async function refreshOverview(background = false) {
+  if (background && overviewRefreshing) return;
   const version = ++overviewVersion;
+  overviewRefreshing = true;
   try {
     const data = await api("overview");
     if (version !== overviewVersion) return;
+    if (!background || JSON.stringify(data.tasks) !== JSON.stringify(overview.tasks)) showTasks(data.tasks || []);
+    if (!background || JSON.stringify(data.runs) !== JSON.stringify(overview.runs)) {
+      byId("runs-error").hidden = true;
+      byId("runs-message").textContent = "暂无运行记录";
+      showRuns(data.runs || []);
+    }
     overview = data;
+    taskForm.elements.planned_local.min = data.min_planned_local || "";
     for (const metadata of document.querySelectorAll("[data-timezone]")) {
       metadata.textContent = `宿主时区 ${data.timezone || ""} (UTC${data.offset})`;
       metadata.hidden = false;
     }
-    showTasks(data.tasks || []);
-    byId("runs-error").hidden = true;
-    byId("runs-message").textContent = "暂无运行记录";
-    showRuns(data.runs || []);
   } catch (error) {
-    if (version !== overviewVersion) return;
+    if (background || version !== overviewVersion) return;
     const message = byId("tasks-message");
     message.hidden = false;
     message.className = "empty error";
@@ -376,6 +419,8 @@ async function refreshOverview() {
     runsError.textContent = error.message;
     runsError.hidden = false;
     byId("runs-message").hidden = true;
+  } finally {
+    if (version === overviewVersion) overviewRefreshing = false;
   }
 }
 
@@ -394,14 +439,26 @@ function readDays(form) {
   return [...form.querySelectorAll("[name=days]:checked")].map((input) => Number(input.value));
 }
 
+function updateTaskMode() {
+  const { type, clock, planned_local, enabled } = taskForm.elements;
+  const once = (editing?.type || type.value) === "once";
+  byId("weekly-clock").hidden = byId("weekly-days").hidden = byId("weekly-enabled").hidden = once;
+  clock.disabled = byId("weekly-days").disabled = enabled.disabled = once;
+  byId("once-clock").hidden = planned_local.disabled = !once;
+  taskForm.querySelector("button[type=submit]").textContent = once ? (editing ? "保存改期" : "创建并启用") : "保存任务";
+  if (once) void refreshOverview(true);
+}
+
 function openEditor(task) {
   editing = task;
-  byId("task-title").textContent = task ? "编辑任务" : "新建任务";
+  byId("task-title").textContent = task ? (task.type === "once" ? "改期" : "编辑任务") : "新建任务";
   byId("form-error").textContent = "";
   taskForm.reset();
-  const { name, pin, clock, enabled } = taskForm.elements;
+  const { name, pin, clock, planned_local, enabled } = taskForm.elements;
+  byId("task-type").hidden = byId("task-type").disabled = !!task;
   name.value = task?.name || "";
   clock.value = task?.clock || "";
+  planned_local.value = task?.planned_local || "";
   enabled.checked = task?.enabled ?? false;
   pin.replaceChildren(new Option("选择 Codex 账号", ""));
   for (const account of accounts) pin.add(new Option(account.label, account.pin));
@@ -409,13 +466,14 @@ function openEditor(task) {
     pin.add(new Option(task.account_label, task.pin));
   }
   pin.value = task?.pin || (accounts.length === 1 ? accounts[0].pin : "");
-  const days = task ? task.days.split(",").map(Number) : weekdayOrder;
+  const days = task?.type === "once" ? [] : task ? task.days.split(",").map(Number) : weekdayOrder;
   for (const input of taskForm.querySelectorAll("[name=days]")) {
     input.checked = days.includes(Number(input.value));
   }
   const needsAccounts = !task && !accounts.length;
   byId("open-accounts").hidden = !needsAccounts;
   if (needsAccounts) byId("form-error").textContent = "暂无可选账号。";
+  updateTaskMode();
   taskDialog.showModal();
 }
 
@@ -460,18 +518,25 @@ for (const dialog of [taskDialog, deleteDialog]) {
   });
 }
 
+taskForm.addEventListener("change", (event) => {
+  if (event.target.name === "type") updateTaskMode();
+});
+
 taskForm.addEventListener("submit", (event) => {
   event.preventDefault();
-  const { name, pin, clock, enabled } = taskForm.elements;
+  const { name, pin, type, clock, planned_local, enabled } = taskForm.elements;
+  const kind = editing?.type || type.value;
   const days = readDays(taskForm);
-  if (!days.length) {
+  if (kind === "weekly" && !days.length) {
     byId("form-error").textContent = "请至少选择一天。";
     taskForm.querySelector("[name=days]").focus();
     return;
   }
+  const payload = { type: kind, name: name.value, pin: pin.value };
+  if (kind === "once") payload.planned_local = planned_local.value;
+  else Object.assign(payload, { clock: clock.value, enabled: enabled.checked, days });
   void submitForm(taskForm, async () => {
-    const { id } = await api(editing ? `tasks?id=${editing.id}` : "tasks", "POST",
-      { name: name.value, pin: pin.value, clock: clock.value, enabled: enabled.checked, days });
+    const { id } = await api(editing ? `tasks?id=${editing.id}` : "tasks", "POST", payload);
     taskDialog.close();
     await refreshOverview();
     document.querySelector(`[data-task="${id}"] button`)?.focus();
@@ -511,3 +576,9 @@ async function start() {
 }
 
 void start();
+
+setInterval(() => {
+  const editingOnce = taskDialog.open && !taskForm.elements.planned_local.disabled;
+  const hasPending = overview.tasks?.some((task) => task.type === "once" && task.enabled);
+  if (!document.hidden && (editingOnce || hasPending)) void refreshOverview(true);
+}, 10000);

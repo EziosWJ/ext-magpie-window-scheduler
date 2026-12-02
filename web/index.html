@@ -49,6 +49,10 @@
           </div>
           <p id="tasks-message" class="empty" role="status">正在读取任务…</p>
           <ul id="task-list" class="tasks" hidden></ul>
+          <details id="ended-tasks" hidden>
+            <summary id="ended-summary">已结束</summary>
+            <ul id="ended-task-list" class="tasks"></ul>
+          </details>
         </section>
 
         <section id="view-accounts" class="view" aria-labelledby="accounts-title" hidden>
@@ -98,17 +102,28 @@
   </main>
 
   <dialog id="task-dialog" aria-labelledby="task-title">
-    <form id="task-form">
+    <form id="task-form" aria-labelledby="task-title" method="post">
       <div class="dialog-body">
         <h2 id="task-title">新建任务</h2>
+        <fieldset id="task-type">
+          <legend>重复方式</legend>
+          <div class="task-types">
+            <label class="enable"><input name="type" type="radio" value="weekly" checked> 每周重复</label>
+            <label class="enable"><input name="type" type="radio" value="once"> 仅一次</label>
+          </div>
+        </fieldset>
         <label>任务名称 <input name="name" maxlength="80" required autofocus></label>
         <label>Codex 账号 <select name="pin" required></select></label>
-        <label>宿主时间 <input name="clock" type="time" required></label>
-        <fieldset>
+        <label id="weekly-clock">宿主时间 <input name="clock" type="time" required></label>
+        <label id="once-clock" hidden>宿主日期和时间
+          <input name="planned_local" type="datetime-local" step="60" aria-describedby="task-timezone" required disabled>
+          <small id="task-timezone" class="muted" data-timezone hidden></small>
+        </label>
+        <fieldset id="weekly-days">
           <legend>重复日期</legend>
           <div class="weekdays" id="weekdays"></div>
         </fieldset>
-        <label class="enable"><input name="enabled" type="checkbox"> 启用任务</label>
+        <label id="weekly-enabled" class="enable"><input name="enabled" type="checkbox"> 启用任务</label>
         <p id="form-error" role="alert" class="error"></p>
         <a id="open-accounts" href="#accounts" hidden>前往账号页检查连接</a>
       </div>

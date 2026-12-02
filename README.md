@@ -14,12 +14,13 @@
 
 ![Codex 5-Hour Window overview](docs/screenshots/overview.png)
 
-Codex 5-Hour Window is a Lua + web plugin for Extension Host. Each Codex account can have multiple weekly schedules. At trigger time the plugin reads the account's 5-hour quota window; when the window is idle it sends a single pinned `codex/gpt-6-luna` request, then re-reads the quota to confirm that a new 5-hour window actually started. Tasks and run history live in the plugin's SQLite database.
+Codex 5-Hour Window is a Lua + web plugin for Extension Host. Each Codex account can have weekly and one-time schedules. At trigger time the plugin reads the account's 5-hour quota window; when the window is idle it sends a single pinned `codex/gpt-6-luna` request, then re-reads the quota to confirm that a new 5-hour window actually started. Tasks and run history live in the plugin's SQLite database.
 
 ## Features
 
 - **Weekly schedules per account** — Create multiple host-local time slots for each Codex account and enable them independently.
-- **Manual Run now** — Trigger the same check-and-warmup flow on demand, including for disabled schedules.
+- **One-time schedules** — Pick a host-local date and time, then reschedule or cancel while the task is waiting. Finished tasks are grouped under a collapsed section.
+- **Manual Run now** — Trigger the same check-and-warmup flow for weekly tasks, including disabled tasks.
 - **Quota inspection and confirmation** — Reads the 5-hour window before sending and re-reads it afterwards. Post-send outcomes are `New window confirmed`, `Sent, awaiting confirmation`, or `Result unknown`; pre-send checks can skip an active window or fail with a reason.
 - **Anti-overlap lock per account** — In-flight runs and same-minute triggers are rejected or recorded as overlaps, so one account never receives concurrent warmups.
 - **Persistent history** — Tasks and runs are stored in SQLite, including trigger source, HTTP status, token usage, reset time, and the inferred window start.
@@ -38,9 +39,9 @@ Codex 5-Hour Window is a Lua + web plugin for Extension Host. Each Codex account
 2. Install the ZIP in GoDesk's **Extensions** page or the `ext` management page (`/host/`), then enable and start it.
 3. Configure `magpieUrl` and `magpieKey` in the extension settings. The default URL targets a local gateway at `http://127.0.0.1:3425`.
 4. Open the plugin, switch to **Accounts**, and select **Check connection**. Verify the target Codex account and its 5-hour / 7-day windows.
-5. Open **Schedules**, then create a task with an account, host-local time, and weekdays. New tasks start disabled: confirm the computed **Next** time and enable the task.
+5. Open **Schedules** and select an account. For **Weekly**, choose a host-local time and weekdays, then enable the task when ready. For **Once**, choose a host-local date and time starting from the next minute, then select **Create and enable**.
 
-Missed schedules are not backfilled. After a host restart, enabled schedules are restored and runs interrupted mid-flight are finalized as cancelled, `Sent, awaiting confirmation`, or `Result unknown` according to their stage.
+A one-time task is marked as missed if the host is down at its scheduled time or the callback arrives after its scheduled minute. On restart, weekly schedules and future one-time tasks resume. Interrupted runs are finalized as cancelled, `Sent, awaiting confirmation`, or `Result unknown` according to their stage. Run history stays available after a task is deleted.
 
 ## Configuration
 

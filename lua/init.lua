@@ -4,6 +4,9 @@ local inFlight = {}
 local connection = { state = "unchecked" }
 local connectionSettings
 local windowSeconds = 5 * 60 * 60
+local minuteSeconds = 60
+local onceScheduleReady
+local localMinuteFormat = "%Y-%m-%dT%H:%M"
 
 local function json(status, data)
   return {
@@ -38,18 +41,21 @@ end
 local function run(task, trigger)
   local manual = trigger == "manual"
   local started = os.time()
-  local slot = started - started % 60
+  local slot = started - started % minuteSeconds
+  if task.type == "once" and task.planned_at ~= slot then return end
   local overlap = inFlight[task.pin] ~= nil or storage.query([[
     SELECT id FROM runs WHERE pin = ? AND started >= ? AND started < ? AND state != 'overlap' LIMIT 1
-  ]], { task.pin, slot, slot + 60 })[1] ~= nil
+  ]], { task.pin, slot, slot + minuteSeconds })[1] ~= nil
   if overlap and manual then return nil, "此账号已有执行中的任务，或本分钟已触发" end
   local state = overlap and "overlap" or "checking"
-  storage.exec([[
+  -- Claim a one-time task on disk before making a gateway request, including overlap skips.
+  local inserted = storage.exec([[
     INSERT INTO runs(task_id, name, pin, account_label, started, state, detail, trigger_source)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    SELECT ?, ?, ?, ?, ?, ?, ?, ?
+    WHERE ? = 'weekly' OR NOT EXISTS (SELECT 1 FROM runs WHERE task_id = ?)
   ]], { task.id, task.name, task.pin, task.account_label, started, state,
-    overlap and "此账号已有同一时段的任务" or "正在检查账号窗口", trigger })
-  if overlap then return end
+    overlap and "此账号已有同一时段的任务" or "正在检查账号窗口", trigger, task.type, task.id })
+  if inserted == 0 or overlap then return end
   local id = storage.query("SELECT id FROM runs ORDER BY id DESC LIMIT 1")[1].id
   inFlight[task.pin] = id
   local function finish(status, detail, reset, actual, http)
@@ -82,7 +88,9 @@ local function run(task, trigger)
       end
 
       local sentAt = os.time()
-      if not manual and sentAt >= slot + 60 then return finish("cancelled", "检查超出本次计划分钟") end
+      if not manual and (sentAt < slot or sentAt >= slot + minuteSeconds) then
+        return finish("cancelled", "检查超出本次计划分钟")
+      end
       local session = string.format("ext-magpie-window-scheduler-%d-%d", started, id)
       storage.exec("UPDATE runs SET state = 'sending', detail = ?, session = ? WHERE id = ?",
         { "正在向锁定账号发送", session, id })
@@ -129,7 +137,41 @@ local function register(task)
   end)
 end
 
+local function markMissed(cutoff)
+  storage.exec([[
+    UPDATE tasks SET once_state = 'missed', enabled = 0
+    WHERE type = 'once' AND enabled = 1 AND planned_at <= ?
+      AND NOT EXISTS (SELECT 1 FROM runs WHERE task_id = tasks.id)
+  ]], { cutoff })
+end
+
+local function tickOnce()
+  local now = os.time()
+  local slot = now - now % minuteSeconds
+  for _, task in ipairs(storage.query([[
+    SELECT * FROM tasks WHERE type = 'once' AND enabled = 1 AND planned_at = ?
+      AND NOT EXISTS (SELECT 1 FROM runs WHERE task_id = tasks.id)
+    ORDER BY id
+  ]], { slot })) do
+    run(task, "scheduled")
+  end
+  markMissed(os.time() - minuteSeconds)
+end
+
+local function migrate(tableName, definitions)
+  local columns = {}
+  for _, column in ipairs(storage.query("PRAGMA table_info(" .. tableName .. ")")) do
+    columns[column.name] = true
+  end
+  for name, definition in pairs(definitions) do
+    if not columns[name] then
+      storage.exec("ALTER TABLE " .. tableName .. " ADD COLUMN " .. name .. " " .. definition)
+    end
+  end
+end
+
 host.app.on("start", function()
+  local started = os.time()
   storage.exec([[
     CREATE TABLE IF NOT EXISTS tasks (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -140,7 +182,11 @@ host.app.on("start", function()
       days TEXT NOT NULL,
       cron TEXT NOT NULL,
       enabled INTEGER NOT NULL,
-      revision INTEGER NOT NULL DEFAULT 1
+      revision INTEGER NOT NULL DEFAULT 1,
+      type TEXT NOT NULL DEFAULT 'weekly',
+      planned_at INTEGER,
+      planned_local TEXT,
+      once_state TEXT
     )
   ]])
   storage.exec([[
@@ -162,24 +208,24 @@ host.app.on("start", function()
       token_usage TEXT
     )
   ]])
-  local columns = {}
-  for _, column in ipairs(storage.query("PRAGMA table_info(runs)")) do
-    columns[column.name] = true
-  end
-  if not columns.trigger_source then
-    storage.exec("ALTER TABLE runs ADD COLUMN trigger_source TEXT NOT NULL DEFAULT 'scheduled'")
-  end
-  if not columns.token_usage then
-    storage.exec("ALTER TABLE runs ADD COLUMN token_usage TEXT")
-  end
+  migrate("tasks", {
+    type = "TEXT NOT NULL DEFAULT 'weekly'", planned_at = "INTEGER", planned_local = "TEXT", once_state = "TEXT",
+  })
+  migrate("runs", { trigger_source = "TEXT NOT NULL DEFAULT 'scheduled'", token_usage = "TEXT" })
   storage.exec("CREATE INDEX IF NOT EXISTS runs_pin_started ON runs(pin, started)")
+  storage.exec("CREATE INDEX IF NOT EXISTS runs_task_id ON runs(task_id)")
+  storage.exec("CREATE INDEX IF NOT EXISTS tasks_once_planned ON tasks(planned_at) WHERE type = 'once' AND enabled = 1")
   storage.exec([[
     UPDATE runs SET state = CASE state WHEN 'verifying' THEN 'pending'
       WHEN 'sending' THEN 'uncertain' ELSE 'cancelled' END,
       detail = '宿主停止，执行已中断', finished = ?
     WHERE state IN ('checking', 'sending', 'verifying')
-  ]], { os.time() })
-  for _, task in ipairs(storage.query("SELECT * FROM tasks WHERE enabled = 1 ORDER BY id")) do
+  ]], { started })
+  markMissed(started)
+  local err
+  onceScheduleReady, err = host.schedule.register("once-per-minute", "* * * * *", tickOnce)
+  if not onceScheduleReady then print("无法恢复一次性任务: " .. tostring(err)) end
+  for _, task in ipairs(storage.query("SELECT * FROM tasks WHERE type = 'weekly' AND enabled = 1 ORDER BY id")) do
     local ok, err = register(task)
     if not ok then print("无法恢复任务 " .. task.id .. ": " .. tostring(err)) end
   end
@@ -265,18 +311,25 @@ local function runView(entry)
 end
 
 host.app.route("GET", "/overview", function()
+  local now = os.time()
   local tasks = storage.query([[
     SELECT tasks.*, runs.state AS last_state, runs.started AS last_started FROM tasks
     LEFT JOIN runs ON runs.id = (SELECT id FROM runs WHERE task_id = tasks.id ORDER BY id DESC LIMIT 1)
-    ORDER BY clock, id
+    ORDER BY tasks.type DESC, CASE WHEN tasks.type = 'weekly' THEN clock END, planned_at, tasks.id
   ]])
-  local now = os.time()
   local offset = os.date("%z", now)
   for _, task in ipairs(tasks) do
-    task.next_at = host.schedule.next(scheduleName(task.id))
-    task.next_local = localTime(magpie.timestamp(task.next_at))
     task.enabled = task.enabled == 1
-    task.cron, task.revision = nil, nil
+    if task.type == "once" then
+      local state = task.last_state
+      local running = state == "checking" or state == "sending" or state == "verifying"
+      task.status = task.once_state or (running and "running" or (state and "finished" or "waiting"))
+      task.enabled = task.status == "waiting" or task.status == "running"
+    else
+      task.next_at = host.schedule.next(scheduleName(task.id))
+      task.next_local = localTime(magpie.timestamp(task.next_at))
+    end
+    task.cron, task.revision, task.once_state = nil, nil, nil
   end
   local runs = storage.query("SELECT * FROM runs ORDER BY id DESC LIMIT 100")
   for _, entry in ipairs(runs) do runView(entry) end
@@ -285,15 +338,14 @@ host.app.route("GET", "/overview", function()
     tasks = tasks, runs = runs,
     timezone = os.getenv("TZ") or os.date("%Z", now),
     offset = offset:sub(1, 3) .. ":" .. offset:sub(4, 5),
+    min_planned_local = os.date(localMinuteFormat, now - now % minuteSeconds + minuteSeconds),
     configurationError = configError,
     gateway = settings and settings.url,
     model = magpie.model, effort = magpie.effort,
   })
 end)
 
-local function taskInput(data, previous)
-  local name = type(data.name) == "string" and data.name:match("^%s*(.-)%s*$") or ""
-  if name == "" or #name > 240 or name:find("%c") then return nil, "请输入 1–80 字的任务名称" end
+local function weeklyInput(data)
   local hour, minute
   if type(data.clock) == "string" then hour, minute = data.clock:match("^(%d%d):(%d%d)$") end
   if not hour or tonumber(hour) > 23 or tonumber(minute) > 59 then return nil, "请选择有效的执行时间" end
@@ -309,6 +361,40 @@ local function taskInput(data, previous)
   local cron = string.format("%d %d * * %s", tonumber(minute), tonumber(hour), week)
   local valid = host.schedule.validate(cron)
   if not valid then return nil, "计划时间无效" end
+  return { clock = data.clock, days = table.concat(days, ","), cron = cron, enabled = data.enabled and 1 or 0 }
+end
+
+local function onceInput(value)
+  if type(value) ~= "string" or not value:match("^%d%d%d%d%-%d%d%-%d%dT%d%d:%d%d$") then
+    return nil, "请选择有效的宿主日期和时间"
+  end
+  local civil = magpie.timestamp(value .. ":00Z")
+  if not civil or value:sub(1, 4) == "0000" or os.date("!" .. localMinuteFormat, civil) ~= value then
+    return nil, "请选择有效的宿主日期和时间"
+  end
+
+  -- Try the offsets on both sides of a possible clock change and round-trip each candidate.
+  local planned
+  for _, delta in ipairs({ -86400, 0, 86400 }) do
+    local sign, hour, minute = os.date("%z", civil + delta):match("^([+-])(%d%d)(%d%d)$")
+    local offset = (tonumber(hour) * 60 + tonumber(minute)) * minuteSeconds * (sign == "-" and -1 or 1)
+    local candidate = civil - offset
+    if os.date(localMinuteFormat, candidate) == value then
+      if planned and planned ~= candidate then return nil, "该宿主时间在时钟切换时重复，请选择其他时间" end
+      planned = candidate
+    end
+  end
+  if not planned then return nil, "该宿主时间在时钟切换时不存在，请选择其他时间" end
+  if planned <= os.time() then return nil, "执行时间最早为宿主时间的下一分钟" end
+  return { clock = value:sub(12), days = "", cron = "", enabled = 1, planned_at = planned, planned_local = value }
+end
+
+local function taskInput(data, previous, kind)
+  local name = type(data.name) == "string" and data.name:match("^%s*(.-)%s*$") or ""
+  if name == "" or #name > 240 or name:find("%c") then return nil, "请输入 1–80 字的任务名称" end
+  local task, err
+  if kind == "once" then task, err = onceInput(data.planned_local) else task, err = weeklyInput(data) end
+  if not task then return nil, err end
 
   local account
   if connection.accounts and (connection.state == "ready" or connection.state == "checking") then
@@ -319,14 +405,13 @@ local function taskInput(data, previous)
     end
   end
   local sameAccount = previous and previous.pin == data.pin
-  if not account and (not sameAccount or (data.enabled and previous.enabled ~= 1)) then
+  if not account and (not sameAccount or (task.enabled == 1 and previous.enabled ~= 1)) then
     return nil, "请先检查连接并选择可用的 Codex 账号"
   end
-  return {
-    name = name, pin = account and account.pin or previous.pin,
-    label = account and account.label or previous.account_label,
-    clock = data.clock, days = table.concat(days, ","), cron = cron, enabled = data.enabled and 1 or 0,
-  }
+  task.name = name
+  task.pin = account and account.pin or previous.pin
+  task.label = account and account.label or previous.account_label
+  return task
 end
 
 local function idFromQuery(request)
@@ -341,6 +426,7 @@ host.app.route("POST", "/runs", function(request)
   local id = idFromQuery(request)
   local task = id and taskById(id)
   if not task then return json(404, { error = "找不到该任务" }) end
+  if task.type == "once" then return json(409, { error = "一次性任务只在计划时间触发" }) end
   local runId, detail = run(task, "manual")
   if not runId then return json(409, { error = detail }) end
   return json(202, { id = runId })
@@ -362,8 +448,44 @@ host.app.route("POST", "/tasks", function(request)
   local id = idFromQuery(request)
   local previous = id and taskById(id)
   if request.query.id and not previous then return json(404, { error = "找不到该任务" }) end
-  local task, err = taskInput(data, previous)
+  local kind = data.type
+  if kind == nil then kind = "weekly" end
+  if kind ~= "weekly" and kind ~= "once" then return json(400, { error = "任务类型无效" }) end
+  if previous and previous.type ~= kind then return json(409, { error = "任务类型创建后无法更改" }) end
+
+  if kind == "once" and previous then
+    markMissed(os.time() - minuteSeconds)
+    if taskById(id).enabled ~= 1 or storage.query("SELECT id FROM runs WHERE task_id = ? LIMIT 1", { id })[1] then
+      return json(409, { error = "只有待执行的一次性任务可以改期或取消" })
+    end
+    if data.action == "cancel" then
+      storage.exec("UPDATE tasks SET enabled = 0, once_state = 'cancelled' WHERE id = ?", { id })
+      return json(200, { id = id })
+    end
+  end
+  if data.action ~= nil then return json(400, { error = "任务操作无效" }) end
+  if kind == "once" and not onceScheduleReady then
+    return json(503, { error = "宿主未能注册一次性任务调度" })
+  end
+
+  local task, err = taskInput(data, previous, kind)
   if not task then return json(400, { error = err }) end
+  if kind == "once" then
+    if previous then
+      storage.exec([[
+        UPDATE tasks SET name = ?, pin = ?, account_label = ?, clock = ?, planned_at = ?, planned_local = ?,
+          revision = revision + 1 WHERE id = ?
+      ]], { task.name, task.pin, task.label, task.clock, task.planned_at, task.planned_local, id })
+    else
+      storage.exec([[
+        INSERT INTO tasks(name, pin, account_label, clock, days, cron, enabled, type, planned_at, planned_local)
+        VALUES (?, ?, ?, ?, '', '', 1, 'once', ?, ?)
+      ]], { task.name, task.pin, task.label, task.clock, task.planned_at, task.planned_local })
+      id = storage.query("SELECT id FROM tasks ORDER BY id DESC LIMIT 1")[1].id
+    end
+    return json(previous and 200 or 201, { id = id })
+  end
+
   local args = { task.name, task.pin, task.label, task.clock, task.days, task.cron, task.enabled }
   if id then
     args[#args + 1] = id
@@ -391,9 +513,21 @@ host.app.route("DELETE", "/tasks", function(request)
     return json(415, { error = "请使用 JSON 请求" })
   end
   local id = idFromQuery(request)
-  if not id or storage.exec("DELETE FROM tasks WHERE id = ?", { id }) == 0 then
+  local task = id and taskById(id)
+  if not task then
     return json(404, { error = "找不到该任务" })
   end
-  host.schedule.unregister(scheduleName(id))
+  if task.type == "once" then
+    markMissed(os.time() - minuteSeconds)
+    local deleted = storage.exec([[
+      DELETE FROM tasks WHERE id = ? AND (enabled = 0 OR EXISTS (
+        SELECT 1 FROM runs WHERE task_id = tasks.id AND state NOT IN ('checking', 'sending', 'verifying')
+      ))
+    ]], { id })
+    if deleted == 0 then return json(409, { error = "只有已结束的一次性任务可以删除" }) end
+  else
+    storage.exec("DELETE FROM tasks WHERE id = ?", { id })
+    host.schedule.unregister(scheduleName(id))
+  end
   return json(200, { deleted = true })
 end)
